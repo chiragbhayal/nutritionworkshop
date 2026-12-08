@@ -1,0 +1,775 @@
+/* PREMIUM LAYER — Healthy Recipes masterclass.
+   Loaded after styles.css. Same layout and content; refined surfaces: soft paper grain, layered shadows,
+   hairline borders, glossy buttons, gentle hover motion. Light theme only (no dark blocks). */
+:root {
+  --hair: rgba(120, 110, 70, 0.16);
+  --hair-strong: rgba(120, 110, 70, 0.26);
+  --sh-1: 0 1px 2px rgba(40, 46, 10, 0.05), 0 8px 24px -14px rgba(40, 46, 10, 0.22);
+  --sh-2: 0 2px 4px rgba(40, 46, 10, 0.05), 0 24px 48px -26px rgba(40, 46, 10, 0.35);
+  --sh-3: 0 4px 10px rgba(40, 46, 10, 0.06), 0 44px 80px -40px rgba(40, 46, 10, 0.45);
+  --glow: 0 18px 40px -18px rgba(120, 165, 20, 0.6);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::selection {
+  background: #dcecaa;
+  color: var(--ink);
+}
+
+/* Paper grain + warm light over the whole page */
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(201, 224, 124, 0.25), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(242, 169, 59, 0.07), transparent 60%),
+    var(--paper);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Tighter vertical rhythm across sections (avoids 240px doubled gaps) */
+.section {
+  padding: clamp(44px, 4.5vw, 60px) 0;
+}
+.swaps-sec,
+.audience-sec {
+  padding: clamp(48px, 4.8vw, 66px) 0;
+}
+
+/* Nav: frosted glass with a hairline */
+.nav {
+  background: rgba(251, 247, 238, 0.72);
+  backdrop-filter: saturate(1.4) blur(16px);
+  -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  border-bottom: 1px solid var(--hair);
+  box-shadow: 0 10px 30px -28px rgba(40, 46, 10, 0.5);
+}
+.nav-links a {
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease);
+}
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+/* Buttons: glossy, soft glow, light sheen on hover */
+.btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #acd43d 0%, #97bf26 55%, #8bb21f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(76, 106, 6, 0.35),
+    var(--glow);
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    filter 0.35s;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.8s var(--ease);
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 0 rgba(76, 106, 6, 0.35),
+    0 24px 44px -18px rgba(120, 165, 20, 0.75);
+}
+.btn:hover::after {
+  transform: translateX(120%);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 18px -12px rgba(120, 165, 20, 0.7);
+}
+.btn-soft {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--hair-strong);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--sh-1);
+}
+.btn-soft:hover {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--sh-2);
+}
+/* "dark" button is only used on the green final card: make it a crisp white button instead */
+.btn-dark {
+  background: linear-gradient(180deg, #ffffff, #f4f8e6);
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 0 rgba(76, 106, 6, 0.25),
+    0 20px 40px -18px rgba(40, 60, 0, 0.55);
+}
+.btn-dark:hover {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 0 rgba(76, 106, 6, 0.25),
+    0 26px 48px -18px rgba(40, 60, 0, 0.6);
+}
+
+/* Kickers: hairline + leading dot */
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #f6fae9, #ecf4d4);
+  border: 1px solid rgba(153, 194, 41, 0.35);
+  box-shadow: inset 0 1px 0 #fff;
+}
+.kicker::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(153, 194, 41, 0.22);
+}
+
+/* Hero */
+.pill {
+  background: linear-gradient(135deg, #5c7f0a, var(--accent-deep));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 10px 20px -12px rgba(76, 106, 6, 0.8);
+}
+.pill-line {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--hair-strong);
+  box-shadow: var(--sh-1);
+}
+.plate {
+  box-shadow:
+    0 0 0 12px #fff,
+    0 0 0 13px rgba(153, 194, 41, 0.35),
+    0 0 0 28px rgba(255, 255, 255, 0.35),
+    0 50px 90px -40px rgba(60, 80, 10, 0.6);
+}
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.28), transparent 45%);
+}
+.b-cert {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--hair);
+  box-shadow: var(--sh-2);
+}
+.b-price {
+  background: radial-gradient(circle at 30% 25%, #ffc565, var(--saffron) 60%, #e3922a);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 18px 36px -16px rgba(200, 120, 20, 0.7);
+}
+
+/* Key facts strip: frosted card with hairline dividers */
+.stub {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--sh-3);
+}
+.stub div {
+  border-left: 1px solid var(--hair);
+}
+.stub .icon {
+  background: linear-gradient(180deg, #f3f9e1, #e4f0c3);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(153, 194, 41, 0.25);
+}
+
+/* Shared card finish */
+.p-card,
+.swap,
+.outcomes article,
+.aud,
+.faq-item {
+  border: 1px solid var(--hair);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    var(--sh-1);
+}
+
+/* Problem cards */
+.p-card {
+  background: linear-gradient(180deg, #fff, #fdfbf5);
+  transition:
+    transform 0.4s var(--ease),
+    box-shadow 0.4s var(--ease);
+}
+.p-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sh-2);
+}
+.p-card:nth-child(3) {
+  background: linear-gradient(180deg, #fff, #fdfbf5);
+  border-color: var(--hair);
+}
+.p-card:nth-child(3) .script {
+  color: var(--accent-deep);
+}
+
+/* Swap cards: soft corner light, big faint numeral, permanently swapped view */
+.swaps {
+  counter-reset: swap;
+}
+.swap {
+  counter-increment: swap;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
+    linear-gradient(170deg, #f2f8de, #e3efbf);
+  border-color: rgba(153, 194, 41, 0.6);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--glow);
+  transition:
+    transform 0.5s var(--ease),
+    box-shadow 0.5s var(--ease);
+}
+.swap::before {
+  content: '0' counter(swap);
+  position: absolute;
+  right: 22px;
+  bottom: 6px;
+  font-size: 7.5rem;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  color: rgba(76, 106, 6, 0.12);
+  pointer-events: none;
+}
+.swap:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--sh-3);
+}
+.swap-arrow {
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(153, 194, 41, 0.3);
+}
+.swap-to {
+  color: var(--accent-deep);
+}
+.swap-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.swap-cta::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* Macro recipe card */
+.macro-card {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.03),
+    var(--sh-3);
+  border: 1px solid var(--hair);
+}
+.chips span {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: var(--hair-strong);
+  box-shadow: var(--sh-1);
+}
+
+/* Outcomes */
+.outcomes article {
+  background: linear-gradient(180deg, #fff, #fdfbf5);
+  overflow: hidden;
+  transition:
+    transform 0.45s var(--ease),
+    box-shadow 0.45s var(--ease),
+    border-color 0.3s;
+}
+.outcomes article::after {
+  content: '';
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--accent), var(--saffron));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+.outcomes article:hover {
+  transform: translateY(-5px);
+  border-color: rgba(153, 194, 41, 0.45);
+  box-shadow: var(--sh-2);
+}
+.outcomes article:hover::after {
+  transform: scaleX(1);
+}
+
+/* Audience: recipe-card style. Tinted top panel with rings and a big icon badge, text below */
+.audience-sec {
+  background:
+    radial-gradient(700px 300px at 50% 0%, rgba(201, 224, 124, 0.18), transparent 70%),
+    #fff;
+  border-block: 1px solid var(--hair);
+}
+.audience {
+  gap: 22px;
+}
+.aud {
+  --panel: linear-gradient(160deg, #f1f8dc 0%, #d9ec9f 100%);
+  --ico: var(--accent-deep);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 28px;
+  background: #fff;
+  transition:
+    transform 0.45s var(--ease),
+    box-shadow 0.45s var(--ease),
+    border-color 0.45s var(--ease);
+}
+.aud:nth-child(2) {
+  --panel: linear-gradient(160deg, #fff4e0 0%, #ffd99a 100%);
+  --ico: #b8620c;
+}
+.aud:nth-child(3) {
+  --panel: linear-gradient(160deg, #f8fbec 0%, #e5f1bb 100%);
+  --ico: #5f8a10;
+}
+.aud:nth-child(4) {
+  --panel: linear-gradient(160deg, #e6f1cb 0%, #bcd77a 100%);
+  --ico: #3f5a0c;
+}
+.aud:hover {
+  transform: translateY(-6px);
+  border-color: var(--hair-strong);
+  box-shadow: var(--sh-2);
+}
+.aud-ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 168px;
+  overflow: hidden;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hair);
+}
+/* two soft rings around the badge */
+.aud-ico::before,
+.aud-ico::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  transform: translate(-50%, -50%);
+  transition: transform 0.6s var(--ease);
+}
+.aud-ico::before {
+  width: 124px;
+  height: 124px;
+}
+.aud-ico::after {
+  width: 190px;
+  height: 190px;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.aud:hover .aud-ico::before {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.aud:hover .aud-ico::after {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.aud-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #fbfaf4);
+  color: var(--ico);
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.03),
+    0 14px 28px -12px rgba(60, 80, 10, 0.45);
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.aud:hover .aud-dot {
+  transform: scale(1.07) rotate(-6deg);
+}
+.aud-dot svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aud h3 {
+  padding: 24px 26px 0;
+  font-size: 1.32rem;
+  letter-spacing: -0.01em;
+}
+.aud p {
+  margin-top: 8px;
+  padding: 0 26px 28px;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+/* Phones: tinted panel on the left, text on the right, so the four cards stay compact */
+@media (max-width: 620px) {
+  .aud {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    align-items: center;
+  }
+  .aud-ico {
+    grid-row: span 2;
+    height: 100%;
+    min-height: 124px;
+    border-bottom: 0;
+    border-right: 1px solid var(--hair);
+  }
+  .aud-ico::before {
+    width: 86px;
+    height: 86px;
+  }
+  .aud-ico::after {
+    width: 132px;
+    height: 132px;
+  }
+  .aud-dot {
+    width: 58px;
+    height: 58px;
+  }
+  .aud-dot svg {
+    width: 28px;
+    height: 28px;
+  }
+  .aud h3 {
+    align-self: end;
+    padding: 20px 20px 0;
+    font-size: 1.2rem;
+  }
+  .aud p {
+    align-self: start;
+    margin-top: 4px;
+    padding: 0 20px 20px;
+    font-size: 0.95rem;
+  }
+}
+
+/* Menu card */
+.menu {
+  border: 1px solid var(--hair);
+  box-shadow:
+    0 0 0 10px rgba(255, 255, 255, 0.65),
+    0 0 0 11px var(--hair),
+    var(--sh-3);
+  background:
+    radial-gradient(600px 200px at 50% 0%, rgba(201, 224, 124, 0.16), transparent 70%),
+    #fff;
+}
+.menu li {
+  border-radius: 12px;
+  transition:
+    background 0.3s,
+    padding 0.3s var(--ease);
+}
+.menu li:hover {
+  background: linear-gradient(90deg, rgba(239, 245, 220, 0.9), rgba(239, 245, 220, 0));
+  padding-inline: 10px;
+}
+.menu li.is-lunch {
+  background: linear-gradient(90deg, rgba(242, 169, 59, 0.1), transparent 70%);
+  padding-inline: 10px;
+}
+
+/* Founder: a framed card, photo with layered rings */
+.founder-sec {
+  padding-top: 0;
+}
+.founder {
+  position: relative;
+  padding: clamp(28px, 4vw, 52px);
+  border-radius: 36px;
+  background:
+    radial-gradient(500px 260px at 0% 50%, rgba(201, 224, 124, 0.35), transparent 70%),
+    linear-gradient(160deg, #f4f9e4, #fbf7ee 60%);
+  border: 1px solid rgba(153, 194, 41, 0.28);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--sh-2);
+  overflow: hidden;
+}
+.founder::after {
+  content: '';
+  position: absolute;
+  right: -60px;
+  bottom: -80px;
+  width: 260px;
+  aspect-ratio: 1;
+  border-radius: 44% 56% 62% 38% / 42% 40% 60% 58%;
+  background: rgba(153, 194, 41, 0.1);
+  pointer-events: none;
+}
+.f-photo {
+  box-shadow:
+    0 0 0 8px #fff,
+    0 0 0 9px rgba(153, 194, 41, 0.4),
+    0 30px 60px -28px rgba(60, 80, 10, 0.55);
+}
+
+/* Price: order card + ingredients */
+.order {
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.03),
+    var(--sh-3);
+  background:
+    radial-gradient(500px 200px at 100% 0%, rgba(201, 224, 124, 0.16), transparent 70%),
+    #fff;
+}
+.timer span {
+  background: linear-gradient(180deg, #fbfdf4, #eef5d8);
+  border: 1px solid rgba(153, 194, 41, 0.3);
+  box-shadow: inset 0 1px 0 #fff;
+}
+.cb {
+  background: linear-gradient(180deg, #b2d84a, var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 10px -4px rgba(120, 165, 20, 0.7);
+}
+.ingredients li {
+  border-bottom: 1px solid var(--hair);
+}
+.offers span {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--sh-1);
+}
+
+/* FAQ */
+.faq-item {
+  background: linear-gradient(180deg, #fff, #fdfbf6);
+  transition:
+    border-color 0.3s,
+    box-shadow 0.4s var(--ease),
+    transform 0.4s var(--ease);
+}
+.faq-item:hover {
+  box-shadow: var(--sh-2);
+}
+.faq-item[open] {
+  border-color: rgba(153, 194, 41, 0.6);
+  box-shadow:
+    0 0 0 4px rgba(153, 194, 41, 0.12),
+    var(--sh-2);
+}
+
+/* Final call to action: light green wash, dark text, glossy green button, fine dot texture */
+.final-card {
+  border: 1px solid rgba(153, 194, 41, 0.35);
+  background:
+    radial-gradient(700px 320px at 85% 0%, rgba(255, 255, 255, 0.85), transparent 65%),
+    radial-gradient(600px 300px at 10% 100%, rgba(201, 224, 124, 0.45), transparent 70%),
+    linear-gradient(160deg, #f6fbe6 0%, #eaf5c8 55%, #dcedaa 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 50px 100px -50px rgba(110, 150, 20, 0.55);
+}
+.final-card::before {
+  background: rgba(255, 255, 255, 0.55);
+}
+.final-card h2 {
+  color: var(--ink);
+}
+.final-card .script {
+  color: var(--accent-deep);
+}
+.final-card .leaf path {
+  fill: var(--accent);
+  opacity: 0.75;
+}
+/* main CTA back to the glossy green button on the light card */
+.final-card .btn-dark {
+  background: linear-gradient(180deg, #acd43d 0%, #97bf26 55%, #8bb21f 100%);
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(76, 106, 6, 0.35),
+    var(--glow);
+}
+.final-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(76, 106, 6, 0.13) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 35%, #000 80%);
+  mask: radial-gradient(ellipse at 50% 50%, transparent 35%, #000 80%);
+}
+.final-card .btn-soft {
+  background: #fff;
+  color: var(--accent-ink);
+  border: 1px solid var(--hair-strong);
+  box-shadow: inset 0 1px 0 #fff, var(--sh-1);
+}
+.final-card .btn-soft:hover {
+  background: #fbfdf4;
+}
+.final-note {
+  color: var(--muted);
+}
+
+/* Footer hairline */
+.footer {
+  border-top: 1px solid var(--hair);
+}
+
+.final {
+  padding-bottom: clamp(48px, 5vw, 72px);
+}
+@media (max-width: 820px) {
+  .section {
+    padding: 44px 0;
+  }
+  .founder-sec {
+    padding-top: 0;
+  }
+}
+@media (max-width: 560px) {
+  .section {
+    padding: 38px 0;
+  }
+  .founder-sec {
+    padding-top: 0;
+  }
+  .stub div {
+    border-top: 1px solid var(--hair);
+  }
+  .stub div:first-child {
+    border-top: 0;
+  }
+  .menu li {
+    padding-inline: 10px;
+  }
+  .swap::before {
+    font-size: 5.5rem;
+  }
+  .founder {
+    border-radius: 28px;
+    text-align: center;
+    justify-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn::after {
+    display: none;
+  }
+}
+
+/* Keep final-card content above its dot texture (leaves stay absolutely positioned) */
+.final-card::after {
+  z-index: 0;
+}
+.final-card > :not(.leaf) {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 1040px) {
+  .stub div:nth-child(n + 4) {
+    border-top: 1px solid var(--hair);
+  }
+}
+
+/* Breathing room before the circled word ("the  kitchen") */
+.circled {
+  margin-left: 0.2em;
+}
+@media (max-width: 620px) {
+  .circled {
+    margin-left: 0;
+  }
+}
+
+/* ── Mobile quick-register bar: glossy CTA, light WhatsApp key (no dark block) ── */
+.mbar {
+  border-color: var(--hair-strong);
+  box-shadow: var(--sh-3);
+}
+.mbar-cta {
+  background: linear-gradient(180deg, #b4dc45 0%, var(--accent) 55%, #86ad1f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--glow);
+}
+.mbar-wa {
+  background: linear-gradient(180deg, #f6fbe9, #e8f3c8);
+  color: #3f5a0c;
+  border: 1px solid var(--hair-strong);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+/* Final card leaves: tuck into the corners on phones so they never sit on the heading */
+@media (max-width: 620px) {
+  .final-card .leaf {
+    width: 40px;
+  }
+  .final-card .fl1 {
+    top: 18px;
+    left: 18px;
+  }
+  .final-card .fl2 {
+    bottom: 16px;
+    right: 18px;
+  }
+}

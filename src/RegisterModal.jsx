@@ -1,0 +1,540 @@
+// Booking + payment for the FGIIT 1-day workshops (same file in all 4 landing pages).
+// Flow: choose package (this workshop or a combo), batch and seats → details → FG API creates the order
+// (server prices it; Razorpay: Gomzi Consulting) → Razorpay Checkout → FG API verifies the payment, marks the
+// order paid and emails the invoice. The paid order shows in Gomzi admin > FGIIT > All Order.
+// Prices shown here mirror fg-api/src/controllers/public/fgiit-workshop/catalog.js; the server's price is final.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { COMBOS, SITE, WORKSHOP, WORKSHOP_DATES } from './data.js';
+import { formatDate, formatINR, Icon, waLink } from './shared.jsx';
+
+const API = import.meta.env.VITE_BOOKING_API || SITE.api;
+const GROUP_MIN = 3; // seats for the group discount (single-workshop bookings only)
+const GROUP_PCT = 10;
+const MAX_SEATS = 10; // bigger groups: WhatsApp
+const DAY = 864e5;
+
+const ROLES = ['Trainer', 'Student', 'Athlete', 'Other'];
+const SOURCES = ['Instagram', 'Friend', 'Gym', 'WhatsApp', 'Other'];
+
+const batchEnd = (date) => new Date(`${date}T23:59:59+05:30`).getTime();
+const isEarly = (date, now) => now <= batchEnd(date) - WORKSHOP.earlyBirdDays * DAY;
+
+/** Same rules as the server's priceBooking(). */
+function quote(pkg, batch, seats, now) {
+  if (pkg === 'single') {
+    const early = isEarly(batch, now);
+    const seatPrice = early ? WORKSHOP.price - WORKSHOP.earlyBirdOff : WORKSHOP.price;
+    const group = seats >= GROUP_MIN;
+    const unit = group ? Math.round((seatPrice * (100 - GROUP_PCT)) / 100) : seatPrice;
+    return {
+      unit,
+      gross: WORKSHOP.price * seats,
+      total: unit * seats,
+      lines: [
+        early && { label: `Early bird · ${formatINR(WORKSHOP.earlyBirdOff)} off each seat`, value: -WORKSHOP.earlyBirdOff * seats },
+        group && { label: `Group of ${seats} · ${GROUP_PCT}% off each seat`, value: -(seatPrice - unit) * seats },
+      ].filter(Boolean),
+    };
+  }
+  const c = COMBOS.find((x) => x.id === pkg);
+  return { unit: c.price, gross: c.was * seats, total: c.price * seats, lines: [{ label: `${c.name} combo saving`, value: -(c.was - c.price) * seats }] };
+}
+
+function readUTM() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    utm_source: p.get('utm_source') || '',
+    utm_campaign: p.get('utm_campaign') || '',
+    utm_content: p.get('utm_content') || p.get('ad_name') || '',
+  };
+}
+
+const FRIENDLY = 'We couldn’t reach the booking server. Please check your connection and try again.';
+async function api(path, body) {
+  let res;
+  try {
+    res = await fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  } catch {
+    throw new Error(FRIENDLY);
+  }
+  const json = await res.json().catch(() => ({}));
+  // 400s carry customer-safe messages (sold out, invalid batch…); anything else gets a plain one.
+  if (!res.ok) throw new Error(res.status === 400 && json.message ? json.message : json.message && res.status >= 500 ? json.message : FRIENDLY);
+  return json.data;
+}
+
+let checkoutScript;
+const loadCheckout = () =>
+  window.Razorpay
+    ? Promise.resolve(true)
+    : (checkoutScript ||= new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        s.onload = () => resolve(true);
+        s.onerror = () => {
+          checkoutScript = null;
+          resolve(false);
+        };
+        document.body.appendChild(s);
+      }));
+
+const emptyForm = (batch) => ({
+  pkg: 'single',
+  batch,
+  seats: 1,
+  dates: {}, // combo: { [other workshop slug]: date }
+  attendees: [],
+  name: '',
+  phone: '',
+  email: '',
+  role: '',
+  city: 'Surat',
+  source: '',
+});
+
+export default function RegisterModal({ open, onClose, offer, initialPackage = 'single' }) {
+  const [form, setForm] = useState(() => emptyForm(offer.batch.id));
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState('idle'); // idle | creating | paying | verifying | done
+  const [notice, setNotice] = useState(null); // { tone: 'error' | 'info', text }
+  const [booking, setBooking] = useState(null);
+  const [live, setLive] = useState(null); // availability from the API (seats left, other workshops' next batch)
+  const firstField = useRef(null);
+  const dialog = useRef(null);
+  const busy = status === 'creating' || status === 'paying' || status === 'verifying';
+  const busyRef = useRef(false);
+  busyRef.current = busy;
+
+  // Opening: start from the package the visitor clicked; load live seats; preload checkout.
+  useEffect(() => {
+    if (!open) return;
+    // initialPackage: 'single' | a COMBOS id | 'group' (this workshop, starting at the group size)
+    if (initialPackage === 'group') setForm((f) => ({ ...f, pkg: 'single', seats: Math.max(f.seats, GROUP_MIN), attendees: Array.from({ length: Math.max(f.seats, GROUP_MIN) - 1 }, (_, i) => f.attendees[i] || '') }));
+    else setForm((f) => ({ ...f, pkg: COMBOS.some((c) => c.id === initialPackage) ? initialPackage : 'single' }));
+    let alive = true;
+    api('/availability')
+      .then((d) => alive && setLive(d))
+      .catch(() => {});
+    loadCheckout();
+    return () => {
+      alive = false;
+    };
+  }, [open, initialPackage]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement;
+    document.body.style.overflow = 'hidden';
+    // Touch screens: focus the dialog, not the first input, so the keyboard doesn't cover the package choice.
+    const t = setTimeout(() => (window.matchMedia('(pointer: coarse)').matches ? dialog.current : firstField.current)?.focus({ preventScroll: true }), 60);
+    const onKey = (e) => {
+      if (busyRef.current) return; // Razorpay is on top
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab' && dialog.current) {
+        const f = dialog.current.querySelectorAll('button:not(:disabled), a[href], input, select');
+        const first = f[0];
+        const last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+      prev?.focus?.();
+    };
+  }, [open, onClose]);
+
+  const now = Date.now();
+  const price = useMemo(() => quote(form.pkg, form.batch, form.seats, now), [form.pkg, form.batch, form.seats, Math.floor(now / 6e4)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!open) return null;
+
+  // One date per workshop in the package: this page's workshop (form.batch) first, then the combo's others (form.dates).
+  const combo = COMBOS.find((c) => c.id === form.pkg);
+  const slugs = combo ? [WORKSHOP.slug, ...combo.workshops.filter((s) => s !== WORKSHOP.slug)] : [WORKSHOP.slug];
+  const seatsLeftFor = (slug, date) => live?.workshops?.[slug]?.batches?.find((b) => b.date === date)?.seats_left;
+  const openDates = (slug) => (slug === WORKSHOP.slug ? offer.upcoming.map((b) => b.date) : (WORKSHOP_DATES[slug]?.batches || []).filter((d) => batchEnd(d) >= now));
+  const dateOf = (slug) => {
+    if (slug === WORKSHOP.slug) return form.batch;
+    const list = openDates(slug);
+    return form.dates[slug] || list.find((d) => seatsLeftFor(slug, d) !== 0) || list[0] || '';
+  };
+  const shortOf = (slug) => (slug === WORKSHOP.slug ? WORKSHOP.short : WORKSHOP_DATES[slug]?.short || slug);
+  const dateKey = (slug) => (slug === WORKSHOP.slug ? 'batch' : `date-${slug}`);
+
+  const update = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setNotice(null);
+  };
+  const set = (k) => (e) => {
+    update({ [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+    if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
+  };
+  const setSeats = (n) => {
+    const seats = Math.max(1, Math.min(MAX_SEATS, n));
+    update({ seats, attendees: Array.from({ length: seats - 1 }, (_, i) => form.attendees[i] || '') });
+  };
+  const setAttendee = (i) => (e) => {
+    const attendees = [...form.attendees];
+    attendees[i] = e.target.value;
+    update({ attendees });
+  };
+
+  const validate = () => {
+    const er = {};
+    const digits = form.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (form.name.trim().length < 2) er.name = 'Please enter your full name';
+    if (!/^[6-9]\d{9}$/.test(digits)) er.phone = 'Enter a 10-digit Indian mobile number';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) er.email = 'Enter a valid email';
+    if (!form.role) er.role = 'Choose one';
+    if (form.city.trim().length < 2) er.city = 'Enter your city';
+    for (const slug of slugs) {
+      const date = dateOf(slug);
+      const left = seatsLeftFor(slug, date);
+      if (!date) er[dateKey(slug)] = 'Choose a date';
+      else if (left !== undefined && left < form.seats) er[dateKey(slug)] = left ? `Only ${left} seats left on this date` : 'This date is full. Choose another one.';
+    }
+    setErrors(er);
+    return { ok: Object.keys(er).length === 0, digits };
+  };
+
+  const confirm = async (rzp) => {
+    setStatus('verifying');
+    try {
+      const done = await api('/verify-payment', rzp);
+      setBooking(done);
+    } catch {
+      // Paid, but the confirmation call failed: the Razorpay webhook will still confirm it and email the invoice.
+      setBooking((b) => ({ ...b, pendingConfirm: true }));
+    }
+    setStatus('done');
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const { ok, digits } = validate();
+    if (!ok) {
+      setTimeout(() => dialog.current?.querySelector('[aria-invalid="true"]')?.focus(), 0);
+      return;
+    }
+    setNotice(null);
+    setStatus('creating');
+    const customer = { name: form.name.trim(), email: form.email.trim(), mobile: digits, city: form.city.trim(), role: form.role };
+    let order;
+    try {
+      [order] = await Promise.all([
+        api('/create-order', {
+          package: form.pkg,
+          workshop: WORKSHOP.slug,
+          batch_date: form.batch,
+          batch_dates: combo ? Object.fromEntries(slugs.map((s) => [s, dateOf(s)])) : undefined,
+          seats: form.seats,
+          customer,
+          attendees: form.attendees.map((a) => a.trim()).filter(Boolean),
+          heard_from: form.source,
+          utm: readUTM(),
+          page_url: window.location.href.slice(0, 300),
+        }),
+        loadCheckout(),
+      ]);
+    } catch (err) {
+      setStatus('idle');
+      setNotice({ tone: 'error', text: err.message });
+      return;
+    }
+    if (!window.Razorpay) {
+      setStatus('idle');
+      setNotice({ tone: 'error', text: "The payment window couldn't load. Check your connection and try again." });
+      return;
+    }
+    setBooking({ receipt_id: order.receipt_id, amount: order.amount, package_name: order.package_name, seats: order.seats, email: customer.email });
+    setStatus('paying');
+    const rzp = new window.Razorpay({
+      key: order.razorpay.key,
+      order_id: order.razorpay.order_id,
+      amount: order.razorpay.amount,
+      currency: order.razorpay.currency,
+      name: SITE.brand,
+      description: `${order.package_name} · ${order.seats} seat${order.seats > 1 ? 's' : ''}`,
+      prefill: { name: customer.name, email: customer.email, contact: '+91' + digits },
+      notes: { receipt_id: order.receipt_id },
+      theme: { color: '#99c229' },
+      handler: confirm,
+      modal: {
+        ondismiss: () => {
+          setStatus((s) => (s === 'paying' ? 'idle' : s));
+          setNotice((n) => n || { tone: 'info', text: 'Payment not completed, so your seat isn’t booked yet. You can try again.' });
+        },
+      },
+    });
+    rzp.on('payment.failed', (r) => setNotice({ tone: 'error', text: (r?.error?.description || 'Payment failed') + '. No money was taken. Please try again.' }));
+    rzp.open();
+  };
+
+  const close = () => {
+    if (busy) return;
+    onClose();
+    setTimeout(() => {
+      setStatus('idle');
+      setForm(emptyForm(offer.batch.id));
+      setErrors({});
+      setNotice(null);
+      setBooking(null);
+    }, 250);
+  };
+
+  const field = (k, label, input, hint) => (
+    <label className={'rf-field' + (errors[k] ? ' has-error' : '')}>
+      <span className="rf-label">{label}</span>
+      {input}
+      {errors[k] ? (
+        <span className="rf-error" id={`err-${k}`}>
+          {errors[k]}
+        </span>
+      ) : hint ? (
+        <span className="rf-hint">{hint}</span>
+      ) : null}
+    </label>
+  );
+  const aria = (k) => ({ 'aria-invalid': errors[k] ? 'true' : 'false', 'aria-describedby': errors[k] ? `err-${k}` : undefined });
+
+  const packages = [
+    { id: 'single', name: WORKSHOP.short, note: '1-day workshop', price: quote('single', form.batch, 1, now).unit, was: isEarly(form.batch, now) ? WORKSHOP.price : null },
+    ...COMBOS.map((c) => ({ id: c.id, name: c.name, note: c.includes, price: c.price, was: c.was })),
+  ];
+  const pickDate = (slug) => (e) => {
+    update(slug === WORKSHOP.slug ? { batch: e.target.value } : { dates: { ...form.dates, [slug]: e.target.value } });
+    if (errors[dateKey(slug)]) setErrors((er) => ({ ...er, [dateKey(slug)]: undefined }));
+  };
+  const dateField = (slug) => {
+    const value = dateOf(slug);
+    const left = seatsLeftFor(slug, value);
+    const own = slug === WORKSHOP.slug;
+    const hint = left !== undefined && left > 0 && left <= 10 ? `Only ${left} seats left` : own && WORKSHOP.timeLabel && !/tba/i.test(WORKSHOP.timeLabel) ? WORKSHOP.timeLabel : null;
+    return (
+      <div key={slug}>
+        {field(
+          dateKey(slug),
+          combo ? `${shortOf(slug)} date` : 'Batch date',
+          <select value={value} onChange={pickDate(slug)} {...aria(dateKey(slug))}>
+            {openDates(slug).map((d) => {
+              const l = seatsLeftFor(slug, d);
+              return (
+                <option key={d} value={d} disabled={l === 0}>
+                  {formatDate(d)}
+                  {l === 0 ? ' · Full' : ''}
+                </option>
+              );
+            })}
+          </select>,
+          hint
+        )}
+      </div>
+    );
+  };
+  const payLabel = status === 'creating' ? 'Starting secure payment…' : status === 'paying' ? 'Complete payment in the Razorpay window…' : status === 'verifying' ? 'Confirming your booking…' : `Pay ${formatINR(price.total)} securely`;
+
+  return (
+    <div className="rf-overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="rf-dialog" role="dialog" aria-modal="true" aria-labelledby="rf-title" ref={dialog} tabIndex={-1}>
+        <button className="rf-close" onClick={close} aria-label="Close" disabled={busy}>
+          <Icon name="x" size={20} />
+        </button>
+
+        {status === 'done' && booking ? (
+          <div className="rf-done">
+            <div className="rf-done-badge">
+              <Icon name="check" size={34} />
+            </div>
+            <h2 id="rf-title">You’re booked, {form.name.trim().split(' ')[0]}!</h2>
+            <p className="rf-muted">
+              {booking.pendingConfirm
+                ? 'Payment received. We’re confirming it with the bank; your workshop ticket and invoice will reach your email shortly.'
+                : `Payment received. Your workshop ticket and invoice${booking.invoice_number ? ` (${booking.invoice_number})` : ''} are on the way to ${booking.email}.`}
+            </p>
+            <div className="rf-ticket">
+              <div className="rf-ticket-row">
+                <span>Booking ID</span>
+                <b>{booking.receipt_id}</b>
+              </div>
+              <div className="rf-ticket-row">
+                <span>Package</span>
+                <b>
+                  {booking.package_name} · {booking.seats} seat{booking.seats > 1 ? 's' : ''}
+                </b>
+              </div>
+              {(booking.workshops || []).map((w) => (
+                <div className="rf-ticket-row" key={w.name}>
+                  <span>{w.name}</span>
+                  <b>
+                    {w.date_label}
+                    {w.time && !/announced/i.test(w.time) ? ` · ${w.time}` : ''}
+                  </b>
+                </div>
+              ))}
+              <div className="rf-ticket-row">
+                <span>Venue</span>
+                <b>{SITE.address}</b>
+              </div>
+              <div className="rf-ticket-row total">
+                <span>Paid</span>
+                <b>{formatINR(booking.amount)}</b>
+              </div>
+            </div>
+            {booking.invoice_url && (
+              <a className="rf-submit" href={booking.invoice_url} target="_blank" rel="noreferrer">
+                Download invoice <Icon name="arrow" />
+              </a>
+            )}
+            <a className="rf-wa" href={waLink(`Hi FGIIT, I just booked ${booking.package_name} (Booking ID ${booking.receipt_id}).`)} target="_blank" rel="noreferrer">
+              <Icon name="chat" size={18} /> Questions? Chat with us on WhatsApp
+            </a>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate aria-busy={busy}>
+            <div className="rf-head">
+              <span className="rf-kicker">Book your seat · 1-day workshop</span>
+              <h2 id="rf-title">{WORKSHOP.name}</h2>
+            </div>
+
+            <fieldset className="rf-block">
+              <legend className="rf-label">Choose your package</legend>
+              <div className="rf-pkgs" role="radiogroup">
+                {packages.map((p) => (
+                  <label key={p.id} className={'rf-pkg' + (form.pkg === p.id ? ' on' : '')}>
+                    <input type="radio" name="pkg" value={p.id} checked={form.pkg === p.id} onChange={() => update({ pkg: p.id })} />
+                    <span className="rf-pkg-name">{p.name}</span>
+                    <span className="rf-pkg-note">{p.note}</span>
+                    <span className="rf-pkg-price">
+                      <b>{formatINR(p.price)}</b>
+                      {p.was && <s>{formatINR(p.was)}</s>}
+                      <small>/seat</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {combo && <p className="rf-label rf-dates-title">Choose a date for each workshop</p>}
+            <div className="rf-grid rf-block">
+              {slugs.map(dateField)}
+              <div className="rf-field">
+                <span className="rf-label" id="rf-seats-label">
+                  Seats
+                </span>
+                <div className="rf-stepper" role="group" aria-labelledby="rf-seats-label">
+                  <button type="button" onClick={() => setSeats(form.seats - 1)} disabled={form.seats <= 1} aria-label="One seat less">
+                    −
+                  </button>
+                  <output aria-live="polite">{form.seats}</output>
+                  <button type="button" onClick={() => setSeats(form.seats + 1)} disabled={form.seats >= MAX_SEATS} aria-label="One seat more">
+                    +
+                  </button>
+                </div>
+                <span className="rf-hint">
+                  {form.pkg !== 'single'
+                    ? 'Combo price per seat'
+                    : form.seats >= GROUP_MIN
+                      ? `Group discount on: ${GROUP_PCT}% off each seat`
+                      : `Book ${GROUP_MIN} or more: ${GROUP_PCT}% off each seat`}
+                  {form.seats >= MAX_SEATS && ' · more than 10? WhatsApp us'}
+                </span>
+              </div>
+            </div>
+
+            <div className="rf-grid">
+              {field('name', 'Full name', <input ref={firstField} value={form.name} onChange={set('name')} autoComplete="name" placeholder="Your name" {...aria('name')} />)}
+              {field(
+                'phone',
+                'WhatsApp number',
+                <div className="rf-phone">
+                  <span>+91</span>
+                  <input value={form.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" {...aria('phone')} />
+                </div>
+              )}
+              {field('email', 'Email (ticket & invoice are sent here)', <input type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" {...aria('email')} />)}
+              {field(
+                'role',
+                'I am a',
+                <select value={form.role} onChange={set('role')} {...aria('role')}>
+                  <option value="">Select…</option>
+                  {ROLES.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+              )}
+              {field('city', 'City', <input value={form.city} onChange={set('city')} autoComplete="address-level2" {...aria('city')} />)}
+              {field(
+                'source',
+                'How did you hear about us? (optional)',
+                <select value={form.source} onChange={set('source')}>
+                  <option value="">Select…</option>
+                  {SOURCES.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {form.seats > 1 && (
+              <fieldset className="rf-block rf-attendees">
+                <legend className="rf-label">Who else is coming? (optional, names go on the certificates)</legend>
+                <div className="rf-grid">
+                  {form.attendees.map((a, i) => (
+                    <input key={i} value={a} onChange={setAttendee(i)} placeholder={`Attendee ${i + 2} name`} aria-label={`Attendee ${i + 2} name`} />
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <div className="rf-sum" aria-live="polite">
+              <div className="rf-sum-row">
+                <span>
+                  {combo ? combo.name : WORKSHOP.short} × {form.seats} seat{form.seats > 1 ? 's' : ''}
+                </span>
+                <span>{formatINR(price.gross)}</span>
+              </div>
+              {price.lines.map((l) => (
+                <div className="rf-sum-row save" key={l.label}>
+                  <span>{l.label}</span>
+                  <span>−{formatINR(-l.value)}</span>
+                </div>
+              ))}
+              <div className="rf-sum-row total">
+                <span>Total</span>
+                <b>{formatINR(price.total)}</b>
+              </div>
+            </div>
+
+            {notice && (
+              <p className={'rf-alert ' + notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
+                {notice.text}{' '}
+                <a href={waLink(`Hi FGIIT, I need help booking ${WORKSHOP.name}.`)} target="_blank" rel="noreferrer">
+                  WhatsApp us
+                </a>
+              </p>
+            )}
+
+            <button className="rf-submit" type="submit" disabled={busy}>
+              {busy && <span className="rf-spin" aria-hidden="true" />}
+              {payLabel}
+              {!busy && <Icon name="arrow" />}
+            </button>
+            <p className="rf-fine">
+              <Icon name="shield" size={14} /> UPI, cards and net banking via Razorpay · Ticket &amp; invoice emailed instantly · Non-refundable
+            </p>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
