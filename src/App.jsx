@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { SITE, WORKSHOP, FOUNDER, TESTIMONIALS, PROBLEMS, SWAPS, SAMPLE_MACROS, OUTCOMES, CATEGORIES, AUDIENCE, SCHEDULE, INCLUDES, COMBOS, FAQS } from './data.js';
 import { useReveal, useOffer, seatLine, formatINR, formatDate, waLink, pad, Faq, Logo, Icon, MobileBar, TopBar, bookable } from './shared.jsx';
 import RegisterModal from './RegisterModal.jsx';
+import SiteFooter from './SiteFooter.jsx';
 
 function Leaf({ className = '' }) {
   return (
@@ -496,17 +497,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer wrap">
-        <span>
-          © {new Date().getFullYear()} {SITE.brand} · <a href={SITE.mapsUrl}>{SITE.address}</a>
-          {SITE.phone && <> · {SITE.phone}</>}
-        </span>
-        <nav aria-label="Legal">
-          <a href={SITE.links.terms}>Terms</a>
-          <a href={SITE.links.privacy}>Privacy</a>
-          <a href={SITE.links.refund}>Refund policy</a>
-        </nav>
-      </footer>
+      <SiteFooter />
 
       <MobileBar offer={offer} onRegister={register} />
       <RegisterModal open={open} onClose={close} offer={offer} initialPackage={pkg} />

@@ -1,0 +1,255 @@
+/* FGIIT site footer — matches fggroup.in FGIIT course pages (fgiitfooter.jsx + home.css + media.css).
+   Values measured from the live site. Everything is scoped under .fgf so page styles can't leak in.
+   Identical in all four workshop folders. Fonts: Comfortaa + Nunito (loaded in index.html). */
+.fgf {
+  font-family: Comfortaa, cursive;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #333;
+  text-align: left;
+}
+.fgf *,
+.fgf *::before,
+.fgf *::after {
+  box-sizing: border-box;
+}
+.fgf p {
+  margin: 0;
+}
+.fgf a {
+  text-decoration: none;
+}
+.fgf img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.fgf-fluid {
+  background-color: #000;
+  padding: 50px 0 25px;
+}
+
+/* Bootstrap-style grid, same breakpoints as the main site */
+.fgf-container {
+  width: 100%;
+  padding: 0 24px;
+  margin-inline: auto;
+}
+@media (min-width: 576px) {
+  .fgf-container {
+    max-width: 540px;
+  }
+}
+@media (min-width: 768px) {
+  .fgf-container {
+    max-width: 720px;
+  }
+}
+@media (min-width: 992px) {
+  .fgf-container {
+    max-width: 960px;
+  }
+}
+@media (min-width: 1200px) {
+  .fgf-container {
+    max-width: 1140px;
+  }
+}
+.fgf-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -8px;
+}
+.fgf-row > * {
+  width: 100%;
+  padding: 0 8px;
+}
+@media (min-width: 768px) {
+  .fgf-col-3 {
+    flex: 0 0 25%;
+    max-width: 25%;
+  }
+  .fgf-col-4 {
+    flex: 0 0 33.333333%;
+    max-width: 33.333333%;
+  }
+  .fgf-col-5 {
+    flex: 0 0 41.666667%;
+    max-width: 41.666667%;
+  }
+}
+.fgf-row2 {
+  margin-top: 16px;
+}
+.fgf-row2 > * {
+  margin-top: 24px;
+}
+
+/* Headings */
+.fgf .h4-fs {
+  margin: 0 0 30px;
+  padding-top: 12px;
+  font-family: Nunito, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: #fff;
+  text-transform: capitalize;
+}
+.fgf .fgf-mb2 {
+  margin-bottom: 8px;
+}
+.fgf .fgf-mb3 {
+  margin-bottom: 16px;
+}
+.fgf .fgf-mt3 {
+  margin-top: 16px;
+}
+
+/* Column 1: logo + about */
+.fgf .f1 img {
+  width: 180px;
+}
+.fgf .f1 p {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 30px;
+  color: #a2a2a2;
+  text-transform: capitalize;
+}
+.fgf .f1 .fgf-spacer {
+  margin: 8px 0;
+  padding: 0;
+  font-family: Comfortaa, cursive;
+  font-weight: 500;
+  color: #000;
+  text-transform: none;
+}
+
+/* Link lists */
+.fgf .f2 ul {
+  margin: 0 0 10px 24px;
+  padding: 0;
+  list-style: disc;
+}
+.fgf .f2 li {
+  padding-bottom: 15px;
+  color: #f8f9fa;
+}
+.fgf .f2 li a {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 500;
+  color: #ebe9e9;
+  text-transform: capitalize;
+  transition: 0.4s;
+}
+.fgf .f2 li a:hover {
+  margin-left: 5px;
+  color: #2f8869;
+}
+
+/* Column 4: social + app */
+.fgf .f3 {
+  padding-top: 12px;
+}
+.fgf .fgf-social {
+  display: inline-block;
+  margin-right: 16px;
+  font-size: 20px;
+  line-height: 30px;
+  color: #ebe9e9;
+  transition: 0.5s;
+}
+.fgf .fgf-social svg {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: -0.125em;
+}
+.fgf .fb:hover {
+  color: #437ee0;
+}
+.fgf .insta:hover {
+  color: #d9407b;
+}
+.fgf .you:hover {
+  color: red;
+}
+.fgf .in:hover {
+  color: #007bb5;
+}
+.fgf .fgf-store {
+  display: inline-block;
+  margin: 4px 8px;
+}
+.fgf .fgf-store img {
+  width: 120px;
+}
+
+/* Branches / address / map */
+.fgf .footer-white,
+.fgf .footer-white-s {
+  margin: 0 0 8px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-family: Comfortaa, cursive;
+  font-size: 18px;
+  line-height: 27px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.fgf .footer-white {
+  font-weight: 300;
+}
+.fgf .footer-white-s {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.fgf .fgf-addr a {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  text-transform: capitalize;
+}
+.fgf .fgf-company {
+  margin-top: 16px;
+  color: #f8f9fa;
+}
+.fgf iframe {
+  display: block;
+  width: 300px;
+  height: 150px;
+  border: 0;
+  border-radius: 10px;
+}
+
+/* Responsive — same as media.css on the main site */
+@media (max-width: 991.98px) {
+  .fgf .f1 img {
+    width: 150px;
+  }
+}
+@media (max-width: 767.98px) {
+  .fgf .f1 img {
+    width: 180px;
+  }
+  .fgf iframe {
+    max-width: 100%;
+  }
+  .fgf .f2 .h4-fs,
+  .fgf .f3 .h4-fs {
+    margin: 20px 0;
+  }
+  .fgf .f2 .fgf-mb2,
+  .fgf .f3 .fgf-mb2 {
+    margin-bottom: 8px;
+  }
+  .fgf .f2 .fgf-mb3 {
+    margin-bottom: 16px;
+  }
+}

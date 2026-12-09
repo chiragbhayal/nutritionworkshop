@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Vite cache & logs
+.vite/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Coverage, test reports & temporary artifacts
+coverage/
+test-results/
+playwright-report/
+.playwright-mcp/
+*.tmp
+*.temp
+*.bak
+*.orig
+.temp-*
+_backup*
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

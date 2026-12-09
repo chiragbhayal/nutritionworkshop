@@ -15,35 +15,31 @@ export const waLink = (text = `Hi FGIIT, I have a question about the ${WORKSHOP.
  * Reveals every [data-reveal] element once it is on screen or above it, by adding the
  * attribute data-in (an attribute, not a class, so React re-renders can't remove it).
  * Checking rects on scroll also covers pages opened mid-way (restored scroll, #price links).
+ * It re-queries on every check and watches the DOM, so elements that are added or re-created
+ * later (tabs, live edits, re-renders) are revealed too — no element can stay invisible.
  */
 export function useReveal() {
   useEffect(() => {
-    let pending = [...document.querySelectorAll('[data-reveal]:not([data-in])')];
     let raf = 0;
-    const stop = () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
     const check = () => {
       raf = 0;
       const limit = window.innerHeight - 40;
-      pending = pending.filter((el) => {
-        if (el.getBoundingClientRect().top < limit) {
-          el.setAttribute('data-in', '');
-          return false;
-        }
-        return true;
+      document.querySelectorAll('[data-reveal]:not([data-in])').forEach((el) => {
+        if (el.getBoundingClientRect().top < limit) el.setAttribute('data-in', '');
       });
-      if (!pending.length) stop();
     };
-    function onScroll() {
+    const schedule = () => {
       if (!raf) raf = requestAnimationFrame(check);
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    };
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     check();
     return () => {
-      stop();
+      mo.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -215,7 +211,7 @@ export function MobileBar({ offer, onRegister }) {
 }
 
 /** Announcement bar above the nav: says plainly this is a 1-day workshop, when, where, and how to book. */
-export function TopBar({ offer, onReserve }) {
+export function TopBar({ offer }) {
   const time = /tba/i.test(WORKSHOP.timeLabel) ? `${WORKSHOP.hours} hours` : WORKSHOP.timeLabel;
   return (
     <div className="topbar" role="region" aria-label="Workshop at a glance">
@@ -237,9 +233,6 @@ export function TopBar({ offer, onReserve }) {
             <Icon name="users" size={15} /> {offer.seatsTaken > 0 ? `${offer.seatsLeft} seats left` : `Only ${WORKSHOP.seatsTotal} seats`}
           </li>
         </ul>
-        <button type="button" className="tb-cta" onClick={onReserve} disabled={offer.soldOut}>
-          {offer.soldOut ? 'Batch full' : 'Reserve your seat'} <Icon name="arrow" size={15} />
-        </button>
       </div>
     </div>
   );
