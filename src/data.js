@@ -19,7 +19,7 @@ export const WORKSHOP = {
   name: 'Healthy & Weight Loss Recipes Masterclass',
   short: 'Healthy Recipes',
   price: 1999,
-  earlyBirdOff: 300, // early bird = ₹1,699
+  earlyBirdOff: 1000, // early bird = ₹999
   earlyBirdDays: 10,
   hours: 8,
   format: 'Full-day masterclass',
@@ -110,7 +110,7 @@ export const WORKSHOP_DATES = {
   nutrition: { short: 'Healthy Recipes', batches: ['2027-01-31', '2027-03-07'] },
 };
 
-export const COMBOS = [{ id: 'all-4', workshops: ['cupping', 'peptide', 'strength', 'nutrition'], name: 'All 4 workshops', includes: 'Cupping · Peptide · Strength · Nutrition', price: 7999, was: 9996 }];
+export const COMBOS = [{ id: 'all-4', workshops: ['cupping', 'peptide', 'strength', 'nutrition'], name: 'All 4 workshops', includes: 'Cupping · Peptide · Strength · Nutrition', price: 2499, was: 4000 }];
 
 export const FAQS = [
   { q: 'Do I need to be good at cooking?', a: 'No. The recipes are simple, and every step is shown live.' },

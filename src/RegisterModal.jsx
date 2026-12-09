@@ -11,10 +11,123 @@ const API = import.meta.env.VITE_BOOKING_API || SITE.api;
 const GROUP_MIN = 3; // seats for the group discount (single-workshop bookings only)
 const GROUP_PCT = 10;
 const MAX_SEATS = 10; // bigger groups: WhatsApp
-const DAY = 864e5;
-
 const ROLES = ['Trainer', 'Student', 'Athlete', 'Other'];
 const SOURCES = ['Instagram', 'Friend', 'Gym', 'WhatsApp', 'Other'];
+const DAY = 864e5;
+
+/** Custom accessible dropdown matching the modal's rounded-paper UI. */
+function SelectField({ value, onChange, options, placeholder, ...ariaProps }) {
+  const [open, setOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
+  const rootRef = useRef(null);
+  const btnRef = useRef(null);
+
+  const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    setOpen((was) => {
+      if (!was) {
+        const idx = options.findIndex((o) => o.value === value && !o.disabled);
+        setActiveIdx(idx >= 0 ? idx : options.findIndex((o) => !o.disabled));
+      }
+      return !was;
+    });
+  };
+
+  const pick = (opt) => {
+    if (opt.disabled) return;
+    onChange(opt.value);
+    setOpen(false);
+    btnRef.current?.focus();
+  };
+
+  const onKeyDown = (e) => {
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        toggle();
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      for (let i = 1; i <= options.length; i++) {
+        const next = (activeIdx + step * i + options.length) % options.length;
+        if (!options[next].disabled) {
+          setActiveIdx(next);
+          break;
+        }
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (activeIdx >= 0 && options[activeIdx]) pick(options[activeIdx]);
+    }
+  };
+
+  return (
+    <div className="rf-select" ref={rootRef}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={'rf-select-btn' + (!selected ? ' is-placeholder' : '')}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={toggle}
+        onKeyDown={onKeyDown}
+        {...ariaProps}
+      >
+        <span>{selected ? selected.label : placeholder || 'Select…'}</span>
+        <svg className="rf-select-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="rf-select-menu" role="listbox">
+          {options.map((opt, idx) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="option"
+              aria-selected={opt.value === value}
+              disabled={opt.disabled}
+              className={'rf-select-opt' + (idx === activeIdx ? ' is-active' : '')}
+              onMouseEnter={() => !opt.disabled && setActiveIdx(idx)}
+              onClick={() => pick(opt)}
+            >
+              <span>{opt.label}</span>
+              {opt.value === value && (
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const batchEnd = (date) => new Date(`${date}T23:59:59+05:30`).getTime();
 const isEarly = (date, now) => now <= batchEnd(date) - WORKSHOP.earlyBirdDays * DAY;
@@ -311,8 +424,8 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
     { id: 'single', name: WORKSHOP.short, note: '1-day workshop', price: quote('single', form.batch, 1, now).unit, was: isEarly(form.batch, now) ? WORKSHOP.price : null },
     ...COMBOS.map((c) => ({ id: c.id, name: c.name, note: c.includes, price: c.price, was: c.was })),
   ];
-  const pickDate = (slug) => (e) => {
-    update(slug === WORKSHOP.slug ? { batch: e.target.value } : { dates: { ...form.dates, [slug]: e.target.value } });
+  const pickDate = (slug) => (nextDate) => {
+    update(slug === WORKSHOP.slug ? { batch: nextDate } : { dates: { ...form.dates, [slug]: nextDate } });
     if (errors[dateKey(slug)]) setErrors((er) => ({ ...er, [dateKey(slug)]: undefined }));
   };
   const dateField = (slug) => {
@@ -320,22 +433,16 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
     const left = seatsLeftFor(slug, value);
     const own = slug === WORKSHOP.slug;
     const hint = left !== undefined && left > 0 && left <= 10 ? `Only ${left} seats left` : own && WORKSHOP.timeLabel && !/tba/i.test(WORKSHOP.timeLabel) ? WORKSHOP.timeLabel : null;
+    const dateOptions = openDates(slug).map((d) => {
+      const l = seatsLeftFor(slug, d);
+      return { value: d, label: `${formatDate(d)}${l === 0 ? ' · Full' : ''}`, disabled: l === 0 };
+    });
     return (
       <div key={slug}>
         {field(
           dateKey(slug),
           combo ? `${shortOf(slug)} date` : 'Batch date',
-          <select value={value} onChange={pickDate(slug)} {...aria(dateKey(slug))}>
-            {openDates(slug).map((d) => {
-              const l = seatsLeftFor(slug, d);
-              return (
-                <option key={d} value={d} disabled={l === 0}>
-                  {formatDate(d)}
-                  {l === 0 ? ' · Full' : ''}
-                </option>
-              );
-            })}
-          </select>,
+          <SelectField value={value} onChange={pickDate(slug)} options={dateOptions} {...aria(dateKey(slug))} />,
           hint
         )}
       </div>
@@ -465,23 +572,27 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
               {field(
                 'role',
                 'I am a',
-                <select value={form.role} onChange={set('role')} {...aria('role')}>
-                  <option value="">Select…</option>
-                  {ROLES.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
+                <SelectField
+                  value={form.role}
+                  onChange={(val) => {
+                    update({ role: val });
+                    if (errors.role) setErrors((er) => ({ ...er, role: undefined }));
+                  }}
+                  options={ROLES.map((r) => ({ value: r, label: r }))}
+                  placeholder="Select…"
+                  {...aria('role')}
+                />
               )}
               {field('city', 'City', <input value={form.city} onChange={set('city')} autoComplete="address-level2" {...aria('city')} />)}
               {field(
                 'source',
                 'How did you hear about us? (optional)',
-                <select value={form.source} onChange={set('source')}>
-                  <option value="">Select…</option>
-                  {SOURCES.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
+                <SelectField
+                  value={form.source}
+                  onChange={(val) => update({ source: val })}
+                  options={SOURCES.map((r) => ({ value: r, label: r }))}
+                  placeholder="Select…"
+                />
               )}
             </div>
 
