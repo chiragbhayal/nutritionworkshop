@@ -483,6 +483,7 @@ p {
 .topbar-in {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 18px;
   min-height: 46px;
   padding: 6px max(20px, calc((100% - var(--tb-max)) / 2));
