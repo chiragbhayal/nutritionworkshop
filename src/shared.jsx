@@ -61,12 +61,11 @@ function useNow(interval = 1000) {
 export function useOffer() {
   const now = useNow();
   const batches = WORKSHOP.batches;
-  const upcoming = batches.filter((b) => new Date(b.date + 'T23:59:59').getTime() >= now);
+  const upcoming = batches.filter((b) => new Date(`${b.date}T23:59:59+05:30`).getTime() >= now);
   const batch = upcoming[0] || batches[batches.length - 1];
-  const ebEnd = new Date(batch.date + 'T23:59:59');
-  ebEnd.setDate(ebEnd.getDate() - WORKSHOP.earlyBirdDays);
+  const ebEnd = new Date(new Date(`${batch.date}T23:59:59+05:30`).getTime() - WORKSHOP.earlyBirdDays * 864e5);
   const diff = Math.max(0, ebEnd.getTime() - now);
-  const early = diff > 0;
+  const early = now <= ebEnd.getTime();
   const seatsTaken = batch.seatsTaken || 0;
   const seatsLeft = Math.max(0, WORKSHOP.seatsTotal - seatsTaken);
   return {

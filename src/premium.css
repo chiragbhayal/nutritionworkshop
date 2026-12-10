@@ -163,6 +163,92 @@ body::before {
 }
 
 /* Hero */
+.hero-certificate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  max-width: 430px;
+  padding: 13px 16px;
+  border: 1px solid rgba(153, 194, 41, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #eff5dc, rgba(255, 255, 255, 0.8));
+}
+.certificate-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent-deep);
+}
+.hero-certificate b,
+.hero-certificate small {
+  display: block;
+}
+.hero-certificate b {
+  font-size: 0.94rem;
+}
+.hero-certificate small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.order-certificate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--accent-deep);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.workshop-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+.workshop-photos figure {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--hair);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+.workshop-photos img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.workshop-photos figcaption {
+  padding: 12px 4px 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-certificate[data-in] .certificate-icon {
+    animation: certificateWelcome 0.8s 0.5s both;
+  }
+  .hero-certificate:hover .certificate-icon {
+    transform: rotate(-8deg);
+    transition: transform 0.3s var(--ease);
+  }
+  .workshop-photos img {
+    transition: transform 0.4s var(--ease);
+  }
+  .workshop-photos figure:hover img {
+    transform: scale(0.98);
+  }
+}
+@keyframes certificateWelcome {
+  0% { opacity: 0; transform: scale(0.7) rotate(-15deg); }
+  65% { opacity: 1; transform: scale(1.12) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
 .pill {
   background: linear-gradient(135deg, #5c7f0a, var(--accent-deep));
   box-shadow:
@@ -566,6 +652,11 @@ body::before {
     0 0 0 8px #fff,
     0 0 0 9px rgba(153, 194, 41, 0.4),
     0 30px 60px -28px rgba(60, 80, 10, 0.55);
+}
+.founder > * {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
 /* Price: order card + ingredients */

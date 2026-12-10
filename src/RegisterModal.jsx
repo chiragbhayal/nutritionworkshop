@@ -13,6 +13,10 @@ const GROUP_PCT = 10;
 const MAX_SEATS = 10; // bigger groups: WhatsApp
 const ROLES = ['Trainer', 'Student', 'Athlete', 'Other'];
 const SOURCES = ['Instagram', 'Friend', 'Gym', 'WhatsApp', 'Other'];
+const DIET_OPTIONS = [
+  { value: 'veg', label: 'Veg' },
+  { value: 'non-veg', label: 'Non-veg' },
+];
 const DAY = 864e5;
 
 /** Custom accessible dropdown matching the modal's rounded-paper UI. */
@@ -197,12 +201,19 @@ const emptyForm = (batch) => ({
   seats: 1,
   dates: {}, // combo: { [other workshop slug]: date }
   attendees: [],
+  dietaryPreferences: [''],
   name: '',
   phone: '',
   email: '',
   role: '',
   city: 'Surat',
   source: '',
+});
+
+const seatFields = (form, seats) => ({
+  seats,
+  attendees: Array.from({ length: seats - 1 }, (_, i) => form.attendees[i] || ''),
+  dietaryPreferences: Array.from({ length: seats }, (_, i) => form.dietaryPreferences[i] || ''),
 });
 
 export default function RegisterModal({ open, onClose, offer, initialPackage = 'single' }) {
@@ -222,7 +233,7 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
   useEffect(() => {
     if (!open) return;
     // initialPackage: 'single' | a COMBOS id | 'group' (this workshop, starting at the group size)
-    if (initialPackage === 'group') setForm((f) => ({ ...f, pkg: 'single', seats: Math.max(f.seats, GROUP_MIN), attendees: Array.from({ length: Math.max(f.seats, GROUP_MIN) - 1 }, (_, i) => f.attendees[i] || '') }));
+    if (initialPackage === 'group') setForm((f) => ({ ...f, pkg: 'single', ...seatFields(f, Math.max(f.seats, GROUP_MIN)) }));
     else setForm((f) => ({ ...f, pkg: COMBOS.some((c) => c.id === initialPackage) ? initialPackage : 'single' }));
     let alive = true;
     api('/availability')
@@ -293,7 +304,8 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
   };
   const setSeats = (n) => {
     const seats = Math.max(1, Math.min(MAX_SEATS, n));
-    update({ seats, attendees: Array.from({ length: seats - 1 }, (_, i) => form.attendees[i] || '') });
+    update(seatFields(form, seats));
+    setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !k.startsWith('diet-') || Number(k.slice(5)) < seats)));
   };
   const setAttendee = (i) => (e) => {
     const attendees = [...form.attendees];
@@ -308,6 +320,9 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
     if (!/^[6-9]\d{9}$/.test(digits)) er.phone = 'Enter a 10-digit Indian mobile number';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) er.email = 'Enter a valid email';
     if (!form.role) er.role = 'Choose one';
+    form.dietaryPreferences.forEach((preference, i) => {
+      if (!DIET_OPTIONS.some((option) => option.value === preference)) er[`diet-${i}`] = 'Choose Veg or Non-veg';
+    });
     if (form.city.trim().length < 2) er.city = 'Enter your city';
     for (const slug of slugs) {
       const date = dateOf(slug);
@@ -351,8 +366,13 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
           batch_date: form.batch,
           batch_dates: combo ? Object.fromEntries(slugs.map((s) => [s, dateOf(s)])) : undefined,
           seats: form.seats,
+          expected_amount: price.total,
           customer,
           attendees: form.attendees.map((a) => a.trim()).filter(Boolean),
+          dietary_preferences: form.dietaryPreferences.map((preference, i) => ({
+            attendee_name: (i === 0 ? form.name : form.attendees[i - 1]).trim() || `Attendee ${i + 1}`,
+            preference,
+          })),
           heard_from: form.source,
           utm: readUTM(),
           page_url: window.location.href.slice(0, 300),
@@ -362,6 +382,11 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
     } catch (err) {
       setStatus('idle');
       setNotice({ tone: 'error', text: err.message });
+      return;
+    }
+    if (order?.amount !== price.total || order?.razorpay?.amount !== price.total * 100 || order?.razorpay?.currency !== 'INR' || order?.seats !== form.seats) {
+      setStatus('idle');
+      setNotice({ tone: 'error', text: 'The checkout total does not match your booking. Please refresh the page and check the price before paying.' });
       return;
     }
     if (!window.Razorpay) {
@@ -419,9 +444,40 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
     </label>
   );
   const aria = (k) => ({ 'aria-invalid': errors[k] ? 'true' : 'false', 'aria-describedby': errors[k] ? `err-${k}` : undefined });
+  const dietField = (i) => {
+    const key = `diet-${i}`;
+    return (
+      <fieldset className={'rf-diet' + (errors[key] ? ' has-error' : '')}>
+        <legend className="rf-label">{i === 0 ? 'Your recipe preference' : `Attendee ${i + 1} recipe preference`}</legend>
+        <div className="rf-diet-options">
+          {DIET_OPTIONS.map((option) => (
+            <label key={option.value} className={'rf-diet-option' + (form.dietaryPreferences[i] === option.value ? ' on' : '')}>
+              <input
+                type="radio"
+                name={key}
+                value={option.value}
+                checked={form.dietaryPreferences[i] === option.value}
+                required
+                {...aria(key)}
+                onChange={() => {
+                  const dietaryPreferences = [...form.dietaryPreferences];
+                  dietaryPreferences[i] = option.value;
+                  update({ dietaryPreferences });
+                  setErrors((er) => ({ ...er, [key]: undefined }));
+                }}
+              />
+              <span className={'diet-mark ' + option.value} aria-hidden="true" />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {errors[key] && <span className="rf-error" id={`err-${key}`}>{errors[key]}</span>}
+      </fieldset>
+    );
+  };
 
   const packages = [
-    { id: 'single', name: WORKSHOP.short, note: '1-day workshop', price: quote('single', form.batch, 1, now).unit, was: isEarly(form.batch, now) ? WORKSHOP.price : null },
+    { id: 'single', name: WORKSHOP.short, note: '1-day workshop · Certificate included', price: quote('single', form.batch, 1, now).unit, was: isEarly(form.batch, now) ? WORKSHOP.price : null },
     ...COMBOS.map((c) => ({ id: c.id, name: c.name, note: c.includes, price: c.price, was: c.was })),
   ];
   const pickDate = (slug) => (nextDate) => {
@@ -492,6 +548,12 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
                 <span>Venue</span>
                 <b>{SITE.address}</b>
               </div>
+              {(booking.dietary_preferences || []).map((diet, i) => (
+                <div className="rf-ticket-row" key={`diet-${i}`}>
+                  <span>{diet.attendee_name} · Recipe preference</span>
+                  <b>{DIET_OPTIONS.find((option) => option.value === diet.preference)?.label}</b>
+                </div>
+              ))}
               <div className="rf-ticket-row total">
                 <span>Paid</span>
                 <b>{formatINR(booking.amount)}</b>
@@ -509,7 +571,7 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
         ) : (
           <form onSubmit={submit} noValidate aria-busy={busy}>
             <div className="rf-head">
-              <span className="rf-kicker">Book your seat · 1-day workshop</span>
+              <span className="rf-kicker">1-day workshop · Certificate included</span>
               <h2 id="rf-title">{WORKSHOP.name}</h2>
             </div>
 
@@ -596,12 +658,20 @@ export default function RegisterModal({ open, onClose, offer, initialPackage = '
               )}
             </div>
 
+            <div className="rf-block">
+              {dietField(0)}
+              <p className="rf-hint">Both vegetarian and non-vegetarian recipes are covered. Select your preference for the live cooking session.</p>
+            </div>
+
             {form.seats > 1 && (
               <fieldset className="rf-block rf-attendees">
-                <legend className="rf-label">Who else is coming? (optional, names go on the certificates)</legend>
+                <legend className="rf-label">Who else is coming? Names are optional; choose a recipe preference for each seat.</legend>
                 <div className="rf-grid">
                   {form.attendees.map((a, i) => (
-                    <input key={i} value={a} onChange={setAttendee(i)} placeholder={`Attendee ${i + 2} name`} aria-label={`Attendee ${i + 2} name`} />
+                    <div className="rf-attendee" key={i}>
+                      {field(`attendee-${i}`, `Attendee ${i + 2} name (for the certificate)`, <input value={a} onChange={setAttendee(i)} placeholder={`Attendee ${i + 2} name`} />)}
+                      {dietField(i + 1)}
+                    </div>
                   ))}
                 </div>
               </fieldset>

@@ -953,7 +953,6 @@ h1 .script {
   display: grid;
   place-items: center;
   overflow: hidden;
-  animation: morph 12s ease-in-out infinite;
 }
 .f-photo img {
   width: 100%;

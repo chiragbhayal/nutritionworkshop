@@ -16,13 +16,13 @@ export const SITE = {
 
 export const WORKSHOP = {
   slug: 'nutrition',
-  name: 'Healthy & Weight Loss Recipes Masterclass',
+  name: 'Healthy & Weight Loss Recipes Workshop',
   short: 'Healthy Recipes',
   price: 1999,
   earlyBirdOff: 1000, // early bird = ₹999
   earlyBirdDays: 10,
   hours: 8,
-  format: 'Full-day masterclass',
+  format: '1-day workshop with certificate',
   timeLabel: '9:30 AM – 5:30 PM',
   seatsTotal: 25,
   // TODO: real batch dates (YYYY-MM-DD)
@@ -32,18 +32,19 @@ export const WORKSHOP = {
   ],
 };
 
-export const FOUNDER = {
-  name: 'Mr. Gautam Jani',
-  role: 'Founder, FGIIT Fitness Academy',
-  photo: './gautam-jani.jpeg',
-  photoAlt: "Mr. Gautam Jani, founder of FGIIT, holding an apple beside a basket of fresh vegetables",
-  photoPos: '72% 40%', // which part of the photo stays in frame
-  quote: '', // TODO
-  leadTrainer: '', // TODO: e.g. 'Name — nutritionist, credentials'
-  stats: [],
+export const DIETITIAN = {
+  name: 'Princy Hiren Rasania',
+  role: 'Dietitian',
+  photo: './princy-hiren-rasania.png',
+  photoAlt: 'Princy Hiren Rasania, dietitian',
+  photoPos: '50% 12%',
 };
 
 export const TESTIMONIALS = [];
+
+// Add approved photos from the live session here: { src, alt, caption }.
+// Shoot the dietitian explaining and cooking in a lab coat and apron, plus Jairam's session.
+export const WORKSHOP_PHOTOS = [];
 
 export const PROBLEMS = [
   "People know what to eat. They don't know how to make it taste good every day.",
@@ -70,7 +71,7 @@ export const SAMPLE_MACROS = {
 export const OUTCOMES = [
   { t: 'Read a recipe in macros', d: 'Calories, protein, carbs and fat for any dish you cook.' },
   { t: 'Make smart swaps', d: 'Replace oil, sugar and maida without losing the taste.' },
-  { t: 'Cook healthier Indian food', d: 'Lighter versions of everyday Indian and Kerala dishes and snacks.' },
+  { t: 'Cook healthier Indian food', d: 'Lighter vegetarian and non-vegetarian recipes for everyday meals and snacks.' },
   { t: 'Meal prep in less time', d: 'Plan, cook and portion a week of meals.' },
   { t: 'Recipes for every meal', d: 'Breakfasts, lunches, dinners, snacks, desserts and shakes.' },
   { t: 'Take 30–50 recipes home', d: 'An e-book with macros for every dish, plus a sample meal plan.' },
@@ -88,8 +89,8 @@ export const AUDIENCE = [
 export const SCHEDULE = [
   { time: '9:30', course: 'Starter', title: 'Calories, macros & healthy swaps' },
   { time: '11:00', course: 'Starter', title: 'Indian dishes made lighter, meal prep' },
-  { time: '12:30', course: 'Lunch', title: 'Lunch break: eat what we cook (1 hr)' },
-  { time: '1:30', course: 'Main', title: 'Live cooking: breakfasts & mains' },
+  { time: '12:30', course: 'Lunch', title: 'Lunch break (1 hr)' },
+  { time: '1:30', course: 'Main', title: 'Live cooking: veg & non-veg recipes' },
   { time: '3:30', course: 'Dessert', title: 'Snacks, desserts & workout drinks' },
   { time: '5:00', course: 'To go', title: 'Q&A and certificates' },
 ];
@@ -114,10 +115,10 @@ export const COMBOS = [{ id: 'all-4', workshops: ['cupping', 'peptide', 'strengt
 
 export const FAQS = [
   { q: 'Do I need to be good at cooking?', a: 'No. The recipes are simple, and every step is shown live.' },
-  { q: 'Is it vegetarian?', a: 'Mostly vegetarian Indian recipes, with high-protein options. Message us on WhatsApp if you have specific diet needs.' }, // TODO: confirm
+  { q: 'Are both veg and non-veg options available?', a: 'Yes. The workshop covers vegetarian and non-vegetarian recipes. Choose Veg or Non-veg for each attendee when you book so the team knows your preference.' },
   { q: 'What should I bring?', a: 'A notebook and an appetite. Aprons, ingredients and equipment are provided.' },
   { q: 'Is lunch included?', a: "There's a 1-hour lunch break. Lunch isn't included in the fee, but you get to taste the dishes cooked live." },
-  { q: 'What certificate will I get?', a: 'An FGIIT Certificate of Participation with a unique ID you can verify.' },
+  { q: 'What certificate will I get?', a: 'An FGIIT Certificate of Participation at the end of this 1-day workshop.' },
   { q: 'Can I pay in parts or as a group?', a: 'Coming as 3 or more? Choose the number of seats when you book and each seat gets 10% off automatically. One payment covers everyone.' },
   { q: 'Can I get a refund?', a: 'No. Workshop fees are non-refundable once your seat is booked.' },
   { q: 'Where is the venue?', a: 'FGIIT Academy, Surat. The exact address, map and parking details are sent with your ticket.' },

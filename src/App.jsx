@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { SITE, WORKSHOP, FOUNDER, TESTIMONIALS, PROBLEMS, SWAPS, SAMPLE_MACROS, OUTCOMES, CATEGORIES, AUDIENCE, SCHEDULE, INCLUDES, COMBOS, FAQS } from './data.js';
+import { SITE, WORKSHOP, DIETITIAN, TESTIMONIALS, WORKSHOP_PHOTOS, PROBLEMS, SWAPS, SAMPLE_MACROS, OUTCOMES, CATEGORIES, AUDIENCE, SCHEDULE, INCLUDES, COMBOS, FAQS } from './data.js';
 import { useReveal, useOffer, seatLine, formatINR, formatDate, waLink, pad, Faq, Logo, Icon, MobileBar, TopBar, bookable } from './shared.jsx';
 import RegisterModal from './RegisterModal.jsx';
 import SiteFooter from './SiteFooter.jsx';
@@ -146,8 +146,9 @@ export default function App() {
           <div className="wrap hero-grid">
             <div className="hero-copy">
               <p className="sticker-row" data-reveal>
-                <span className="pill">Masterclass</span>
+                <span className="pill">1-day workshop</span>
                 <span className="pill pill-line">{WORKSHOP.hours} hrs · Surat</span>
+                <span className="pill pill-line">Veg &amp; Non-veg</span>
               </p>
               <h1 data-reveal style={{ '--d': 1 }}>
                 Eat clean.
@@ -159,6 +160,10 @@ export default function App() {
               <p className="lead" data-reveal style={{ '--d': 2 }}>
                 Healthy food doesn't have to be boring. Learn to cook high-protein, weight-loss friendly versions of the food you love, with the macros worked out for every dish.
               </p>
+              <div className="hero-certificate" data-reveal style={{ '--d': 3 }}>
+                <span className="certificate-icon"><Icon name="cert" size={26} /></span>
+                <span><b>Learn live. Take home a certificate.</b><small>FGIIT Certificate of Participation included</small></span>
+              </div>
               <div className="hero-cta" data-reveal style={{ '--d': 3 }}>
                 <button className="btn" onClick={register}>
                   {cta} · {formatINR(offer.price)} <Icon name="arrow" />
@@ -325,7 +330,7 @@ export default function App() {
             <p className="menu-sub">Theory in the morning. Hands-on cooking all afternoon. Small batch of {WORKSHOP.seatsTotal}.</p>
             <ol>
               {SCHEDULE.map((s, i) => (
-                <li key={i} className={s.course === 'Lunch' ? 'is-lunch' : ''}>
+                <li key={i} className={s.course === 'Lunch' ? 'is-lunch' : ''} data-reveal style={{ '--d': i }}>
                   <span className="course script">{s.course}</span>
                   <span className="dish">{s.title}</span>
                   <i aria-hidden="true" />
@@ -336,33 +341,35 @@ export default function App() {
           </div>
         </section>
 
-        {/* FOUNDER */}
-        <section className="section founder-sec">
+        {WORKSHOP_PHOTOS.length > 0 && (
+          <section className="section wrap" aria-labelledby="workshop-photos-title">
+            <div className="sec-head" data-reveal>
+              <span className="kicker">Inside the workshop</span>
+              <h2 id="workshop-photos-title">Learn it. <span className="script">Cook it.</span></h2>
+            </div>
+            <div className="workshop-photos">
+              {WORKSHOP_PHOTOS.map((photo, i) => (
+                <figure key={photo.src} data-reveal style={{ '--d': i }}>
+                  <img src={photo.src} alt={photo.alt} loading="lazy" width="720" height="540" />
+                  {photo.caption && <figcaption>{photo.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* WORKSHOP TEAM */}
+        <section className="section founder-sec" aria-labelledby="workshop-team-title">
           <div className="wrap founder" data-reveal>
-            <div className="f-photo">{FOUNDER.photo ? <img src={FOUNDER.photo} alt={FOUNDER.photoAlt || FOUNDER.name} style={{ objectPosition: FOUNDER.photoPos }} loading="lazy" /> : <span aria-hidden="true">GJ</span>}</div>
+            <div className="f-photo">
+              <img src={DIETITIAN.photo} alt={DIETITIAN.photoAlt} style={{ objectPosition: DIETITIAN.photoPos }} loading="lazy" width="260" height="260" />
+            </div>
             <div>
               <span className="kicker">Learn from FGIIT</span>
-              {FOUNDER.quote ? (
-                <blockquote>“{FOUNDER.quote}”</blockquote>
-              ) : (
-                <h2>
-                  Nutrition science, <span className="script">served hot.</span>
-                </h2>
-              )}
-              <p>
-                <b>{FOUNDER.name}</b> · {FOUNDER.role}
-              </p>
-              {FOUNDER.leadTrainer && <p className="f-lead">Lead instructor: {FOUNDER.leadTrainer}</p>}
-              {FOUNDER.stats.length > 0 && (
-                <div className="f-stats">
-                  {FOUNDER.stats.map((s) => (
-                    <div key={s.label}>
-                      <b>{s.value}</b>
-                      <small>{s.label}</small>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <h2 id="workshop-team-title">
+                Nutrition science, <span className="script">served hot.</span>
+              </h2>
+              <p><b>{DIETITIAN.name}</b> · {DIETITIAN.role}</p>
             </div>
           </div>
         </section>
@@ -416,7 +423,8 @@ export default function App() {
             <span className="tape t1" aria-hidden="true" />
             <span className="tape t2" aria-hidden="true" />
             <span className="script order-k">Your order</span>
-            <h3>{WORKSHOP.short} masterclass</h3>
+            <h3>{WORKSHOP.short} workshop</h3>
+            <p className="order-certificate"><Icon name="cert" size={17} /> Certificate of Participation included</p>
             <p className="order-date">
               {formatDate(offer.batch.date)} · {WORKSHOP.timeLabel}
             </p>
