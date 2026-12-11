@@ -347,12 +347,12 @@ p {
   color: var(--muted);
 }
 .rf-phone input {
+  flex: 1;
+  min-width: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   padding-left: 0;
-}
-.rf-phone input:focus {
-  outline: none;
 }
 .rf-field input:focus,
 .rf-field select:focus,
@@ -363,6 +363,11 @@ p {
   border-color: var(--accent);
   background-color: var(--card);
   box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.rf-field .rf-phone input:focus {
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 .has-error input,
 .has-error select,
