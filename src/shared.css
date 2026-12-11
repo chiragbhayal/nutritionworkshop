@@ -471,6 +471,14 @@ p {
 }
 
 /* Recipe preferences in workshop registration */
+.rf-refresh {
+  border: 0;
+  padding: 2px 4px;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
 .rf-diet {
   min-width: 0;
   margin: 0;

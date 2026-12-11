@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { SITE, WORKSHOP, DIETITIAN, TESTIMONIALS, WORKSHOP_PHOTOS, PROBLEMS, SWAPS, SAMPLE_MACROS, OUTCOMES, CATEGORIES, AUDIENCE, SCHEDULE, INCLUDES, COMBOS, FAQS } from './data.js';
-import { useReveal, useOffer, seatLine, formatINR, formatDate, waLink, pad, Faq, Logo, Icon, MobileBar, TopBar, bookable } from './shared.jsx';
+import { SITE, WORKSHOP, DIETITIAN, TESTIMONIALS, WORKSHOP_PHOTOS, PROBLEMS, SWAPS, SAMPLE_MACROS, OUTCOMES, CATEGORIES, AUDIENCE, SCHEDULE, INCLUDES, FAQS } from './data.js';
+import { useReveal, useOffer, seatLine, formatINR, waLink, pad, Faq, Logo, Icon, MobileBar, TopBar, bookable } from './shared.jsx';
 import RegisterModal from './RegisterModal.jsx';
 import SiteFooter from './SiteFooter.jsx';
 
@@ -204,11 +204,11 @@ export default function App() {
         {/* FACTS — ticket stub */}
         <section className="wrap stub" aria-label="Key facts">
           {[
-            ['calendar', 'Date', formatDate(offer.batch.date)],
+            ['calendar', 'Date', offer.dateLabel],
             ['clock', 'Time', WORKSHOP.timeLabel],
             ['pin', 'Venue', SITE.address],
-            ['users', 'Batch', `${WORKSHOP.seatsTotal} seats`],
-            ['rupee', 'Fee', formatINR(WORKSHOP.price)],
+            ['users', 'Batch', `${offer.seatsTotal} seats`],
+            ['rupee', 'Fee', formatINR(offer.full)],
           ].map(([ic, k, v], i) => (
             <div key={k} data-reveal style={{ '--d': i }}>
               <Icon name={ic} />
@@ -327,7 +327,7 @@ export default function App() {
             <Leaf className="menu-leaf" />
             <span className="kicker">The day</span>
             <h2>Today's menu</h2>
-            <p className="menu-sub">Theory in the morning. Hands-on cooking all afternoon. Small batch of {WORKSHOP.seatsTotal}.</p>
+            <p className="menu-sub">Theory in the morning. Hands-on cooking all afternoon. Small batch of {offer.seatsTotal}.</p>
             <ol>
               {SCHEDULE.map((s, i) => (
                 <li key={i} className={s.course === 'Lunch' ? 'is-lunch' : ''} data-reveal style={{ '--d': i }}>
@@ -408,7 +408,7 @@ export default function App() {
               ))}
             </ul>
             <div className="offers">
-              {COMBOS.map((c) => (
+              {offer.combos.map((c) => (
                 <span key={c.name} {...bookable(() => register(c.id))}>
                   {c.name}: <b>{formatINR(c.price)}</b> <s>{formatINR(c.was)}</s>
                 </span>
@@ -426,7 +426,7 @@ export default function App() {
             <h3>{WORKSHOP.short} workshop</h3>
             <p className="order-certificate"><Icon name="cert" size={17} /> Certificate of Participation included</p>
             <p className="order-date">
-              {formatDate(offer.batch.date)} · {WORKSHOP.timeLabel}
+              {offer.dateLabel} · {WORKSHOP.timeLabel}
             </p>
             <div className="order-price">
               <b>{formatINR(offer.price)}</b>
@@ -455,7 +455,7 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <p className="order-note">Early bird has closed for this batch.</p>
+              <p className="order-note">{offer.upcoming.length ? 'Early bird has closed for this batch.' : 'New batch dates will be announced soon.'}</p>
             )}
             <p className="order-seats">
               <Icon name="users" size={16} /> {seatLine(offer)}

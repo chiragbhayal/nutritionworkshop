@@ -1,12 +1,15 @@
 // Shared helpers, hooks and small components.
 // Identical in all four workshop folders so each folder stays a standalone app.
-import { useEffect, useState } from 'react';
-import { SITE, WORKSHOP } from './data.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { COMBOS, SITE, WORKSHOP } from './data.js';
+import { batchEnd, openBatches, selectBatch } from './workshop-booking.js';
+
+export const BOOKING_API = (import.meta.env.VITE_BOOKING_API || SITE.api).replace(/\/$/, '');
 
 export const formatINR = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
 export const formatDate = (iso, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', opts);
+  iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', opts) : 'Dates coming soon';
 
 export const waLink = (text = `Hi FGIIT, I have a question about the ${WORKSHOP.name} workshop.`) =>
   `https://wa.me/${SITE.whatsapp || ''}?text=${encodeURIComponent(text)}`;
@@ -55,27 +58,85 @@ function useNow(interval = 1000) {
 }
 
 /**
- * Everything price- and seat-related, worked out from data.js:
- * next open batch, early-bird price (ends WORKSHOP.earlyBirdDays before the batch), live countdown, seats left.
+ * The page and checkout share one admin-managed catalog. Refresh on focus, every minute,
+ * and when checkout opens; never restore removed dates from a local fallback.
  */
 export function useOffer() {
   const now = useNow();
-  const batches = WORKSHOP.batches;
-  const upcoming = batches.filter((b) => new Date(`${b.date}T23:59:59+05:30`).getTime() >= now);
-  const batch = upcoming[0] || batches[batches.length - 1];
-  const ebEnd = new Date(new Date(`${batch.date}T23:59:59+05:30`).getTime() - WORKSHOP.earlyBirdDays * 864e5);
+  const [availability, setAvailability] = useState(null);
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [refreshing, setRefreshing] = useState(true);
+  const request = useRef(null);
+  const refresh = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setRefreshing(true);
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${BOOKING_API}/availability`, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('Could not load workshop dates. Please try again.');
+      const json = await response.json();
+      if (!Array.isArray(json.data?.workshops?.[WORKSHOP.slug]?.batches)) throw new Error('Could not load workshop dates. Please try again.');
+      if (request.current !== controller) return null;
+      setAvailability(json.data);
+      setAvailabilityError('');
+      return json.data;
+    } catch {
+      if (request.current === controller) setAvailabilityError('Could not load workshop dates. Please try again.');
+      return null;
+    } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) setRefreshing(false);
+    }
+  }, []);
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    const focus = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', focus);
+    document.addEventListener('visibilitychange', focus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', focus);
+      document.removeEventListener('visibilitychange', focus);
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [refresh]);
+  const live = availability?.workshops?.[WORKSHOP.slug];
+  const pricing = {
+    price: live?.price ?? WORKSHOP.price,
+    earlyBirdOff: live?.early_bird_off ?? WORKSHOP.earlyBirdOff,
+    earlyBirdDays: live?.early_bird_days ?? WORKSHOP.earlyBirdDays,
+  };
+  const seatsTotal = live?.seats_total ?? WORKSHOP.seatsTotal;
+  const upcoming = openBatches(availability, WORKSHOP.slug, now).map((batch) => ({ ...batch, id: batch.date, seatsTaken: batch.seats_taken, seatsLeft: batch.seats_left }));
+  const date = selectBatch(upcoming);
+  const batch = upcoming.find((batch) => batch.date === date) || { id: '', date: '', seatsTaken: 0, seatsLeft: 0 };
+  const ebEnd = new Date(batch.date ? batchEnd(batch.date) - pricing.earlyBirdDays * 864e5 : now);
   const diff = Math.max(0, ebEnd.getTime() - now);
-  const early = now <= ebEnd.getTime();
+  const early = Boolean(batch.date) && now <= ebEnd.getTime();
   const seatsTaken = batch.seatsTaken || 0;
-  const seatsLeft = Math.max(0, WORKSHOP.seatsTotal - seatsTaken);
+  const seatsLeft = batch.seatsLeft;
   return {
+    availability,
+    availabilityError,
+    refreshing,
+    loading: !availability && refreshing,
+    refresh,
+    pricing,
+    seatsTotal,
+    combos: COMBOS.map((combo) => ({ ...combo, ...availability?.combos?.[combo.id] })),
+    group: availability?.group || { min_seats: 3, discount_pct: 10 },
     batch,
-    upcoming: upcoming.length ? upcoming : [batch],
+    dateLabel: !availability && refreshing ? 'Loading dates…' : availabilityError && !availability ? 'Dates unavailable' : formatDate(batch.date),
+    upcoming,
     early,
     ebEnd,
-    price: early ? WORKSHOP.price - WORKSHOP.earlyBirdOff : WORKSHOP.price,
-    full: WORKSHOP.price,
-    save: WORKSHOP.earlyBirdOff,
+    price: early ? pricing.price - pricing.earlyBirdOff : pricing.price,
+    full: pricing.price,
+    save: pricing.earlyBirdOff,
     cd: {
       d: Math.floor(diff / 864e5),
       h: Math.floor(diff / 36e5) % 24,
@@ -84,17 +145,20 @@ export function useOffer() {
     },
     seatsTaken,
     seatsLeft,
-    soldOut: seatsLeft === 0,
+    soldOut: upcoming.length > 0 && seatsLeft === 0,
   };
 }
 
 /** Short human line about seats. Only shows urgency when it is true. */
-export const seatLine = (o) =>
-  o.soldOut
-    ? 'This batch is full. Join the waitlist.'
-    : o.seatsTaken > 0
-      ? `Only ${o.seatsLeft} of ${WORKSHOP.seatsTotal} seats left`
-      : `Only ${WORKSHOP.seatsTotal} seats per batch`;
+export const seatLine = (o) => {
+  if (o.loading) return 'Loading workshop dates…';
+  if (o.availabilityError) return 'Check availability before booking.';
+  if (!o.upcoming.length) return 'New workshop dates will be announced soon.';
+  if (o.soldOut) return 'This batch is full. Join the waitlist.';
+  return o.seatsTaken > 0
+    ? `Only ${o.seatsLeft} of ${o.seatsTotal} seats left`
+    : `Only ${o.seatsTotal} seats per batch`;
+};
 
 export const pad = (n) => String(n).padStart(2, '0');
 
@@ -220,7 +284,7 @@ export function TopBar({ offer }) {
         </span>
         <ul className="tb-facts">
           <li>
-            <Icon name="calendar" size={15} /> {formatDate(offer.batch.date)}
+            <Icon name="calendar" size={15} /> {offer.dateLabel}
           </li>
           <li className="tb-hide">
             <Icon name="clock" size={15} /> {time}
@@ -229,7 +293,7 @@ export function TopBar({ offer }) {
             <Icon name="pin" size={15} /> {SITE.address}
           </li>
           <li className="tb-hide-md">
-            <Icon name="users" size={15} /> {offer.seatsTaken > 0 ? `${offer.seatsLeft} seats left` : `Only ${WORKSHOP.seatsTotal} seats`}
+            <Icon name="users" size={15} /> {offer.seatsTaken > 0 ? `${offer.seatsLeft} seats left` : `Only ${offer.seatsTotal} seats`}
           </li>
         </ul>
       </div>

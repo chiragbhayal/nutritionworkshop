@@ -25,11 +25,6 @@ export const WORKSHOP = {
   format: '1-day workshop with certificate',
   timeLabel: '9:30 AM – 5:30 PM',
   seatsTotal: 25,
-  // TODO: real batch dates (YYYY-MM-DD)
-  batches: [
-    { id: '2027-01-31', date: '2027-01-31', seatsTaken: 0 },
-    { id: '2027-03-07', date: '2027-03-07', seatsTaken: 0 },
-  ],
 };
 
 export const DIETITIAN = {
@@ -102,13 +97,12 @@ export const INCLUDES = [
   'Access to the batch WhatsApp community',
 ];
 
-// Every workshop's batches, so a combo can pick a date for each one. Keep in step with each page's WORKSHOP.batches
-// and fg-api src/controllers/public/fgiit-workshop/catalog.js. Live seats come from the API when it answers.
-export const WORKSHOP_DATES = {
-  cupping: { short: 'Cupping & Recovery', batches: ['2027-01-10', '2027-02-14'] },
-  peptide: { short: 'Peptide Science', batches: ['2027-01-17', '2027-02-21'] },
-  strength: { short: 'Weightlifting & Powerlifting', batches: ['2027-01-24', '2027-02-28'] },
-  nutrition: { short: 'Healthy Recipes', batches: ['2027-01-31', '2027-03-07'] },
+// Display labels only. Dates come from FGIIT > Workshop Dates through /availability.
+export const WORKSHOP_LABELS = {
+  cupping: 'Cupping & Recovery',
+  peptide: 'Peptide Science',
+  strength: 'Weightlifting & Powerlifting',
+  nutrition: 'Healthy Recipes',
 };
 
 export const COMBOS = [{ id: 'all-4', workshops: ['cupping', 'peptide', 'strength', 'nutrition'], name: 'All 4 workshops', includes: 'Cupping · Peptide · Strength · Nutrition', price: 2499, was: 4000 }];
