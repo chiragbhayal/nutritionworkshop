@@ -1320,7 +1320,8 @@ h1 .script {
   .f-photo {
     width: 200px;
   }
-  .nav .btn-sm {
+  .nav .btn-sm,
+  .hero .hero-cta {
     display: none;
   }
   .lf1,
