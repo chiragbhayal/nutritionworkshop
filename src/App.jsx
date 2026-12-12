@@ -3,6 +3,7 @@ import { SITE, WORKSHOP, DIETITIAN, TESTIMONIALS, WORKSHOP_PHOTOS, PROBLEMS, SWA
 import { useReveal, useOffer, seatLine, formatINR, waLink, pad, Faq, Logo, Icon, MobileBar, TopBar, bookable } from './shared.jsx';
 import RegisterModal from './RegisterModal.jsx';
 import SiteFooter from './SiteFooter.jsx';
+import CertificateCarousel from './CertificateCarousel.jsx';
 
 function Leaf({ className = '' }) {
   return (
@@ -160,10 +161,10 @@ export default function App() {
               <p className="lead" data-reveal style={{ '--d': 2 }}>
                 Healthy food doesn't have to be boring. Learn to cook high-protein, weight-loss friendly versions of the food you love, with the macros worked out for every dish.
               </p>
-              <div className="hero-certificate" data-reveal style={{ '--d': 3 }}>
+              <a className="hero-certificate" href="#certificate" data-reveal style={{ '--d': 3 }}>
                 <span className="certificate-icon"><Icon name="cert" size={26} /></span>
                 <span><b>Learn live. Take home a certificate.</b><small>FGIIT Certificate of Participation included</small></span>
-              </div>
+              </a>
               <div className="hero-cta" data-reveal style={{ '--d': 3 }}>
                 <button className="btn" onClick={register}>
                   {cta} · {formatINR(offer.price)} <Icon name="arrow" />
@@ -388,6 +389,20 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {/* CERTIFICATE */}
+        <section className="section wrap certificate-section" id="certificate" aria-labelledby="certificate-title">
+          <div className="certificate-copy" data-reveal>
+            <span className="kicker">FGIIT certification</span>
+            <h2 id="certificate-title">A closer look at <span className="script">our certificates.</span></h2>
+            <p>A glimpse of FGIIT certificate presentations and graduates holding their Diploma in Nutrition certificates.</p>
+            <p className="certificate-note"><Icon name="cert" size={22} /><span>Your 1-day Healthy Recipes workshop includes an FGIIT Certificate of Participation.</span></p>
+          </div>
+          <CertificateCarousel photos={[
+            { src: './nutrition-graduate-1.png', alt: 'An FGIIT graduate seated at a desk holding her Diploma in Nutrition certificate', caption: 'FGIIT Diploma in Nutrition', width: 1500, height: 1500 },
+            { src: './nutrition-graduate-2.png', alt: 'An FGIIT graduate standing in front of gold curtains holding her Diploma in Nutrition certificate', caption: 'FGIIT Diploma in Nutrition', width: 1500, height: 1500 },
+          ]} />
+        </section>
 
         {/* PRICE */}
         <section className="section wrap price" id="price">

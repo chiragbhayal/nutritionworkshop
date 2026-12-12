@@ -1,0 +1,41 @@
+.certificate-carousel {
+  width: 100%;
+  /* 560px photo plus the card's padding and border. */
+  max-width: 586px;
+  min-width: 0;
+  justify-self: center;
+}
+.certificate-slides {
+  touch-action: pan-y;
+}
+.certificate-slide[hidden] {
+  display: none;
+}
+.certificate-carousel .certificate-preview a {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--paper);
+}
+.certificate-carousel .certificate-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.certificate-carousel:focus-visible {
+  outline: 3px solid var(--accent-deep);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .certificate-slide:not([hidden]) {
+    animation: certificate-slide-appear 0.35s ease-out;
+  }
+}
+@keyframes certificate-slide-appear {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
